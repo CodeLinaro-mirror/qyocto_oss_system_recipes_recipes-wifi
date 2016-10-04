@@ -1,0 +1,155 @@
+From 535449638c2cc4603caedddd51c82bfab1322c97 Mon Sep 17 00:00:00 2001
+From: Ram Chandra Jangir <rjangi@codeaurora.org>
+Date: Fri, 7 Oct 2016 18:54:51 +0530
+Subject: [PATCH] qca-wifi-10.4: Add support to build with yocto
+
+Change-Id: Ifab92030f7c3578264ad0d9205af6391b44fc5a3
+Signed-off-by: Ram Chandra Jangir <rjangi@codeaurora.org>
+---
+ Makefile                       | 16 ++++++++++------
+ hal/linux/Makefile.inc         |  8 +++++++-
+ os/linux/Makefile-linux.common |  1 +
+ os/linux/tools/Makefile        |  2 +-
+ os/linux/tools/wps_enhc.c      | 24 ++++++++++++------------
+ 5 files changed, 31 insertions(+), 20 deletions(-)
+
+diff --git a/Makefile b/Makefile
+index 3512c7b..2d1bda3 100644
+--- a/Makefile
++++ b/Makefile
+@@ -14,6 +14,7 @@ INSTALL_ROOT:=$(CURR_DIR)/root
+ endif
+
+
++OS:=linux
+ #########################################################
+ ############ WLAN DRIVER BUILD CONFIGURATION ############
+ #########################################################
+@@ -99,7 +100,7 @@ driver_build:
+ 		$(MAKEARCH) -C $(CURR_DIR)/os/linux TARGET=$(HAL_TARGET))
+
+ driver_installonly:
+-	cp -af $(foreach module,$(QCAWLAN_MODULE_LIST),$(module)) $(INSTALL_ROOT_DRV)
++	cp -rf $(foreach module,$(QCAWLAN_MODULE_LIST),$(module)) $(INSTALL_ROOT_DRV)
+ 	@echo "===========================INSTALL DRIVER DONE====================================="
+
+ driver_install: driver_build driver_installonly
+@@ -111,9 +112,9 @@ tools_build:
+ 	    QCACFLAGS="$(TARGET_CFLAGS)"  \
+ 	    QCALDFLAGS="-Wl,--gc-sections $(TARGET_LDFLAGS)" \
+ 	        INSTALL_ROOT=$(CURR_DIR)/root ath_tools wlanconfig)
+-	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
+-		$(MAKEARCH) -C $(CURR_DIR)/halphy_tools/host/testcmd_tlv \
+-		-f makefile.linux WLAN_TOP=$(CURR_DIR))
++#	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
++#		$(MAKEARCH) -C $(CURR_DIR)/halphy_tools/host/testcmd_tlv OS:=Linux \
++#		-f makefile.linux WLAN_TOP=$(CURR_DIR))
+ 	($(foreach var,$(strip $(QCAWLAN_MAKEOPTS)),export $(var);) \
+ 	    $(MAKEARCH) -C $(CURR_DIR)/offload/os/linux/tools/athdiag \
+ 	    QCACFLAGS="$(TARGET_CFLAGS)"  \
+@@ -122,8 +123,8 @@ tools_build:
+ tools_installonly:
+ 	@echo "==============================INSTALLING TOOLS==================================="
+ 	$(INSTALL_BIN) $(foreach tool,$(QCAWLAN_TOOL_LIST),$(CURR_DIR)/os/linux/tools/$(tool)) $(INSTALL_BIN_DEST)
+-	$(INSTALL_BIN) $(CURR_DIR)/halphy_tools/host/testcmd_tlv/Linux/athtestcmd $(INSTALL_BIN_DEST)
+-	$(INSTALL_DATA) $(CURR_DIR)/halphy_tools/host/testcmd_tlv/Linux/*.so $(INSTALL_LIB_DEST)
++#	$(INSTALL_BIN) $(CURR_DIR)/halphy_tools/host/testcmd_tlv/Linux/athtestcmd $(INSTALL_BIN_DEST)
++#	$(INSTALL_DATA) $(CURR_DIR)/halphy_tools/host/testcmd_tlv/Linux/*.so $(INSTALL_LIB_DEST)
+ 	$(INSTALL_BIN) $(CURR_DIR)/offload/os/linux/tools/athdiag/athdiag $(INSTALL_BIN_DEST)
+
+ tools_install: tools_build tools_installonly
+@@ -140,3 +141,6 @@ all_installonly: driver_installonly tools_installonly
+
+ all_install: all_build all_installonly
+
++clean:
++	@echo "========================Clean qca-wifi-10.4 clean=============================="
++
+diff --git a/hal/linux/Makefile.inc b/hal/linux/Makefile.inc
+index a409c5d..3d96947 100644
+--- a/hal/linux/Makefile.inc
++++ b/hal/linux/Makefile.inc
+@@ -379,17 +379,23 @@ INCS+= \
+ 	-I${KERNELPATH}/arch/arm/include/asm \
+ 	-I${KERNELPATH}/arch/arm/include/asm/mach-generic \
+ 	-I${KERNELPATH}/arch/arm/include/generated/ \
++	-I${KERNELPATH}/arch/arm/include/uapi \
+ 	-I${KERNELPATH}/include \
++	-I${KERNELPATH}/include/uapi \
++	-I${KERNELPATH}/include/generated/uapi \
+ 	-I${KBUILDPATH}/include/asm/mach-default \
+ 	-I${KBUILDPATH}/include/asm/mach-generic \
+ 	-I${KBUILDPATH}/include \
++	-I${KBUILDPATH}/include/uapi \
+ 	-I${KBUILDPATH}/arch/arm/include/ \
+ 	-I${KBUILDPATH}/arch/arm/include/asm \
+ 	-I${KBUILDPATH}/arch/arm/include/asm/mach-generic \
++	-I${KBUILDPATH}/arch/arm/include/uapi \
+ 	-I${KBUILDPATH}/arch/arm/mach-msm/include/ \
+ 	-I${KERNELPATH}/ \
+ 	-I${KERNELPATH}/arch/arm/mach-msm/include/ \
+-    -I/home/atheros/qsdk/staging_dir/toolchain-arm_v7-a_gcc-4.6-linaro_uClibc-0.9.33.2_eabi/include
++    -I/home/atheros/qsdk/staging_dir/toolchain-arm_v7-a_gcc-4.6-linaro_uClibc-0.9.33.2_eabi/include \
++	-include ${KBUILDPATH}/include/linux/kconfig.h
+ COPTS += -D__LINUX_ARM_ARCH__=7
+ else
+ ifeq ($(BUILD_ARM),y)
+diff --git a/os/linux/Makefile-linux.common b/os/linux/Makefile-linux.common
+index f63d02e..578564c 100644
+--- a/os/linux/Makefile-linux.common
++++ b/os/linux/Makefile-linux.common
+@@ -5,6 +5,7 @@
+ #
+
+
++OS:=linux
+ # default to Linux
+ ifeq ($(OS),)
+ OS := linux
+diff --git a/os/linux/tools/Makefile b/os/linux/tools/Makefile
+index 55faf5f..38370c2 100644
+--- a/os/linux/tools/Makefile
++++ b/os/linux/tools/Makefile
+@@ -296,7 +296,7 @@ endif
+ athdebug: athdebug.c
+ 	${CC} -o athdebug ${CFLAGS} ${LDFLAGS} athdebug.c
+ wifitool: wifitool.c
+-	${CC} -o wifitool ${CFLAGS} ${LDFLAGS} -lpthread wifitool.c
++	${CC} -o wifitool ${CFLAGS} ${LDFLAGS} wifitool.c -lpthread
+ wlanconfig: wlanconfig.c
+ 	${CC} -o wlanconfig ${CFLAGS} ${LDFLAGS} wlanconfig.c
+ wnm-app: tfs-app.c
+diff --git a/os/linux/tools/wps_enhc.c b/os/linux/tools/wps_enhc.c
+index 7c9678a..a4f0f30 100644
+--- a/os/linux/tools/wps_enhc.c
++++ b/os/linux/tools/wps_enhc.c
+@@ -1580,7 +1580,7 @@ static void insert_sta_to_radiolist(char *sta_iface, int ioctl_sock)
+
+     /* get radio iface name of sta vap */
+     memset(&iwr, 0, sizeof(iwr));
+-    strlcpy(iwr.ifr_name, sta_iface, IFNAMSIZ);
++    memcpy(iwr.ifr_name, sta_iface, IFNAMSIZ);
+     iwr.u.mode = IEEE80211_PARAM_PARENT_IFINDEX;
+     if (ioctl(ioctl_sock, IEEE80211_IOCTL_GETPARAM, &iwr) < 0) {
+         log_msg(WPS_INF, "Failed to get ioctl value IEEE80211_IOCTL_GETPARAM\n");
+@@ -1600,7 +1600,7 @@ static void insert_sta_to_radiolist(char *sta_iface, int ioctl_sock)
+
+     /* get sta vap's connection status */
+     memset(&ifr, 0, sizeof(ifr));
+-    strlcpy(ifr.ifr_name, sta_iface, IFNAMSIZ);
++    memcpy(ifr.ifr_name, sta_iface, IFNAMSIZ);
+     if (ioctl(ioctl_sock, SIOCGIFFLAGS, &ifr) < 0) {
+         log_msg(WPS_INF, "Failed to get ioctl value SIOCGIFFLAGS\n");
+         return;
+@@ -1618,7 +1618,7 @@ static void insert_sta_to_radiolist(char *sta_iface, int ioctl_sock)
+             __LINE__);
+         return;
+     }
+-    strlcpy(p_vap->vap_iface, sta_iface, IFNAMSIZ);
++    memcpy(p_vap->vap_iface, sta_iface, IFNAMSIZ);
+     p_vap->mode = WPS_MANAGED;
+     p_vap->is_up = is_sta_up;
+
+--
+2.7.2
+
