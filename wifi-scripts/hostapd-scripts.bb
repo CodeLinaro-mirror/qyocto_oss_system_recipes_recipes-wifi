@@ -17,7 +17,7 @@ FILES_${PN} += "/etc/hotplug.d/*"
 do_install() {
 	install -d ${D}/lib/wifi/
 	install -m 0644  ${WORKDIR}/hostapd/hostapd.sh ${D}/lib/wifi/hostapd.sh
-    
+
 	install -m 0755 -d  ${D}/etc/init.d
 	install -m 0755 ${WORKDIR}/hostapd/qca-hostapd.init ${D}/etc/init.d/qca-hostapd
 
@@ -32,6 +32,6 @@ do_install() {
 
 }
 
-INITSCRIPT_PACKAGES = "qca-hostapd"
+INITSCRIPT_PACKAGES = "hostapd-scripts"
 INITSCRIPT_NAME = "qca-hostapd"
 INITSCRIPT_PARAMS = "start 70 S . stop 70 0 6 1 ."

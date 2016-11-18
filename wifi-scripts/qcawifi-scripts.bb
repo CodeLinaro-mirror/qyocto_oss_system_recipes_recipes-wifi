@@ -12,6 +12,8 @@ FILES_${PN} += "${baselib}/wifi/*"
 
 do_install() {
 	install -d ${D}/lib/wifi/
+	install -d ${D}/sbin/
 	install -m 0755 ${WORKDIR}/qcawifi/qcawifi.sh ${D}/lib/wifi/qcawifi.sh
 	install -m 0755 ${WORKDIR}/qcawifi/wifi_try ${D}/lib/wifi/wifi_try
+	install -m 0755 ${WORKDIR}/qcawifi/wifi ${D}/sbin/wifi
 }

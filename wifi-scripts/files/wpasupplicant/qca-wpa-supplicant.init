@@ -15,9 +15,8 @@
 #  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
 
-START=15
 
-boot() {
+start() {
 	if [ -e "/var/run/wpa_supplicant-global.pid" ]
 	then
 		kill $(cat /var/run/wpa_supplicant-global.pid) &> /dev/null
@@ -26,3 +25,5 @@ boot() {
 	wpa_supplicant -g /var/run/wpa_supplicantglobal -B -P /var/run/wpa_supplicant-global.pid
 }
 
+start
+exit 0
