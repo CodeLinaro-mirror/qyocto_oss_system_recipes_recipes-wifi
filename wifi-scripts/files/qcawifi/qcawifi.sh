@@ -23,12 +23,12 @@ wlanconfig() {
 
 iwconfig() {
 	[ -n "${DEBUG}" ] && echo iwconfig "$@"
-	iwconfig "$@"
+	/usr/sbin/iwconfig "$@"
 }
 
 iwpriv() {
 	[ -n "${DEBUG}" ] && echo iwpriv "$@"
-	iwpriv "$@"
+	/usr/sbin/iwpriv "$@"
 }
 
 find_qcawifi_phy() {
