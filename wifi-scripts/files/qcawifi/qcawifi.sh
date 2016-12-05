@@ -23,12 +23,12 @@ wlanconfig() {
 
 iwconfig() {
 	[ -n "${DEBUG}" ] && echo iwconfig "$@"
-	/usr/sbin/iwconfig "$@"
+	/sbin/iwconfig "$@"
 }
 
 iwpriv() {
 	[ -n "${DEBUG}" ] && echo iwpriv "$@"
-	/usr/sbin/iwpriv "$@"
+	/sbin/iwpriv "$@"
 }
 
 find_qcawifi_phy() {
@@ -133,7 +133,7 @@ set_default_country() {
 		config_get mode "$vif" mode
 		case "$mode" in
 			ap|wrap|ap_monitor|ap_smart_monitor|ap_lp_iot)
-				#iwpriv "$phy" setCountryID 843
+				iwpriv "$phy" setCountryID 843
 				return 0;
 			;;
 		*) ;;
@@ -550,6 +550,7 @@ enable_qcawifi() {
 		fi
 	fi
 	config_get phy "$device" phy
+
 	config_get country "$device" country
 	if [ -z "$country" ]; then
 		set_default_country $device || return 1
@@ -559,10 +560,10 @@ enable_qcawifi() {
 		# Else we assume it's a country code - i.e. we use iwpriv setCountry.
 		case "$country" in
 			[0-9]*)
-				#iwpriv "$phy" setCountryID "$country"
+				iwpriv "$phy" setCountryID "$country"
 			;;
 			*)
-				#[ -n "$country" ] && iwpriv "$phy" setCountry "$country"
+				[ -n "$country" ] && iwpriv "$phy" setCountry "$country"
 			;;
 		esac
 	fi
@@ -776,8 +777,8 @@ enable_qcawifi() {
 	config_get_bool aldstats "$device" aldstats
 	[ -n "$aldstats" ] && iwpriv "$phy" aldstats "$aldstats"
 
-#	config_get macaddr "$device" macaddr
-#	[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "00:03:7f:12:da:da"
+	config_get macaddr "$device" macaddr
+	[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "$macaddr"
 
 	config_get promisc "$device" promisc
 	[ -n "$promisc" ] && iwpriv "$phy" promisc $promisc
@@ -801,17 +802,17 @@ enable_qcawifi() {
 	config_get set_pmf "$device" set_pmf
 	[ -n "$set_pmf" ] && iwpriv "$phy" set_pmf "${set_pmf}"
 
-#	config_get txbf_snd_int "$device" txbf_snd_int 100
-#	[ -n "$txbf_snd_int" ] && iwpriv "$phy" txbf_snd_int "$txbf_snd_int"
+	config_get txbf_snd_int "$device" txbf_snd_int 100
+	[ -n "$txbf_snd_int" ] && iwpriv "$phy" txbf_snd_int "$txbf_snd_int"
 
 	config_get mcast_echo "$device" mcast_echo
 	[ -n "$mcast_echo" ] && iwpriv "$phy" mcast_echo "${mcast_echo}"
 
-#	config_get obss_rssi_th "$device" obss_rssi_th 35
-#	[ -n "$obss_rssi_th" ] && iwpriv "$phy" obss_rssi_th "${obss_rssi_th}"
+	config_get obss_rssi_th "$device" obss_rssi_th 35
+	[ -n "$obss_rssi_th" ] && iwpriv "$phy" obss_rssi_th "${obss_rssi_th}"
 
-#	config_get obss_rx_rssi_th "$device" obss_rx_rssi_th 35
-#	[ -n "$obss_rx_rssi_th" ] && iwpriv "$phy" obss_rx_rssi_th "${obss_rx_rssi_th}"
+	config_get obss_rx_rssi_th "$device" obss_rx_rssi_th 35
+	[ -n "$obss_rx_rssi_th" ] && iwpriv "$phy" obss_rx_rssi_th "${obss_rx_rssi_th}"
 
     config_get acs_txpwr_opt "$device" acs_txpwr_opt
     [ -n "$acs_txpwr_opt" ] && iwpriv "$phy" acs_tcpwr_opt "${acs_txpwr_opt}"
@@ -843,11 +844,11 @@ enable_qcawifi() {
         config_get no_vlan "$device" no_vlan
         [ -n "$no_vlan" ] && iwpriv "$phy" no_vlan "${no_vlan}"
 
-#        config_get discon_time qcawifi discon_time 10
-#        [ -n "$discon_time" ] && iwpriv "$phy" discon_time "${discon_time}"
+        config_get discon_time qcawifi discon_time 10
+        [ -n "$discon_time" ] && iwpriv "$phy" discon_time "${discon_time}"
 
-#        config_get reconfig_time qcawifi reconfig_time 60
-#        [ -n "$reconfig_time" ] && iwpriv "$phy" reconfig_time "${reconfig_time}"
+        config_get reconfig_time qcawifi reconfig_time 60
+        [ -n "$reconfig_time" ] && iwpriv "$phy" reconfig_time "${reconfig_time}"
 
         config_get alwaysprimary qcawifi alwaysprimary
         [ -n "$alwaysprimary" ] && iwpriv "$phy" alwaysprimary "${alwaysprimary}"
@@ -878,15 +879,16 @@ enable_qcawifi() {
 		fi
 	fi
 
-	#config_tx_fc_buf "$phy"
+	config_tx_fc_buf "$phy"
 
 	# Enable RPS and disable qrfs, if rxchainmask is 15 for some platforms
 	disable_qrfs_wifi=0
 	enable_rps_wifi=0
-#	if [ $(iwpriv "$phy" get_rxchainmask | awk -F ':' '{ print $2 }') == 15 ]; then
-#		disable_qrfs_wifi=1
-#		enable_rps_wifi=1
-#	fi
+	if [ $(iwpriv "$phy" get_rxchainmask | awk -F ':' '{ print $2 }') == 15 ]; then
+		disable_qrfs_wifi=1
+		enable_rps_wifi=1
+	fi
+
 	for vif in $vifs; do
 		local start_hostapd=
 		config_get mode "$vif" mode
@@ -1003,18 +1005,17 @@ enable_qcawifi() {
 			*a:*) hwmode=11A;;
 			*) hwmode=AUTO;;
 		esac
-
-		#iwpriv "$ifname" mode "$hwmode"
+		iwpriv "$ifname" mode "$hwmode"
 		[ $pureg -gt 0 ] && iwpriv "$ifname" pureg "$pureg"
 		config_get cfreq2 "$vif" cfreq2
 		[ -n "$cfreq2" -a "$htmode" = "HT80_80" ] && iwpriv "$ifname" cfreq2 "$cfreq2"
 		config_get puren "$vif" puren
 		[ -n "$puren" ] && iwpriv "$ifname" puren "$puren"
 
-#		iwconfig "$ifname" channel "$channel" >/dev/null 2>/dev/null
+		iwconfig "$ifname" channel "$channel" >/dev/null 2>/dev/null
 
-#		config_get_bool hidden "$vif" hidden 0
-#		iwpriv "$ifname" hide_ssid "$hidden"
+		config_get_bool hidden "$vif" hidden 0
+		iwpriv "$ifname" hide_ssid "$hidden"
 
                 config_get_bool dynamicbeacon "$vif" dynamicbeacon 0
                 [ $hidden = 1 ] && iwpriv "$ifname" dynamicbeacon "$dynamicbeacon"
@@ -1025,8 +1026,8 @@ enable_qcawifi() {
                 config_get db_timeout "$vif" db_timeout
                 [ -n "$db_timeout" ] && iwpriv "$ifname" db_timeout "$db_timeout"
 
-#		config_get_bool shortgi "$vif" shortgi 1
-#		[ -n "$shortgi" ] && iwpriv "$ifname" shortgi "${shortgi}"
+		config_get_bool shortgi "$vif" shortgi 1
+		[ -n "$shortgi" ] && iwpriv "$ifname" shortgi "${shortgi}"
 
 		config_get_bool disablecoext "$vif" disablecoext
 		[ -n "$disablecoext" ] && iwpriv "$ifname" disablecoext "${disablecoext}"
@@ -1095,7 +1096,7 @@ enable_qcawifi() {
 		esac
 
 		config_get_bool uapsd "$vif" uapsd 1
-		#iwpriv "$ifname" uapsd "$uapsd"
+		iwpriv "$ifname" uapsd "$uapsd"
 
 		config_get mcast_rate "$vif" mcast_rate
 		[ -n "$mcast_rate" ] && iwpriv "$ifname" mcast_rate "${mcast_rate%%.*}"
@@ -1225,8 +1226,8 @@ enable_qcawifi() {
 		config_get delba "$vif" delba
 		[ -n "$delba" ] && iwpriv "$ifname" delba $delba
 
-		#config_get_bool stafwd "$vif" stafwd 0
-		#[ -n "$stafwd" ] && iwpriv "$ifname" stafwd "$stafwd"
+		config_get_bool stafwd "$vif" stafwd 0
+		[ -n "$stafwd" ] && iwpriv "$ifname" stafwd "$stafwd"
 
 		config_get maclist "$vif" maclist
 		[ -n "$maclist" ] && {
@@ -1311,11 +1312,11 @@ enable_qcawifi() {
                 config_get vsp_enable "$vif" vsp_enable
                 [ -n "$vsp_enable" ] && iwpriv "$ifname" vsp_enable "$vsp_enable"
 
-#		config_get ssid "$vif" ssid
-#                [ -n "$ssid" ] && {
-#                        iwconfig "$ifname" essid on
-#                        iwconfig "$ifname" essid ${ssid:+-- }"$ssid"
-#                }
+		config_get ssid "$vif" ssid
+                [ -n "$ssid" ] && {
+                        iwconfig "$ifname" essid on
+                        iwconfig "$ifname" essid ${ssid:+-- }"$ssid"
+                }
 
 		config_get txqueuelen "$vif" txqueuelen
 		[ -n "$txqueuelen" ] && ifconfig "$ifname" txqueuelen "$txqueuelen"
@@ -1632,7 +1633,7 @@ enable_qcawifi() {
 			ap|wrap|ap_monitor|ap_smart_monitor|mesh|ap_lp_iot)
 
 
-				#iwpriv "$ifname" ap_bridge "$((isolate^1))"
+				iwpriv "$ifname" ap_bridge "$((isolate^1))"
 
 				config_get_bool l2tif "$vif" l2tif
 				[ -n "$l2tif" ] && iwpriv "$ifname" l2tif "$l2tif"
@@ -1745,11 +1746,14 @@ enable_qcawifi() {
 			enable_rps $ifname
 		fi
 
+		config_get macaddr "$device" macaddr
+		[ -n "$macaddr" ] && iwpriv "$phy" setHwaddr "$macaddr"
+
                 if [ "$backhaul" -eq 1 ]
                 then
-                        echo " $mode $ifname $phy" >> /var/run/son.conf
+                        echo " $mode $ifname $phy $macaddr" >> /var/run/son.conf
                 else
-                        echo " nbh_$mode $ifname $phy" >> /var/run/son.conf
+                        echo " nbh_$mode $ifname $phy $macaddr" >> /var/run/son.conf
                 fi
 
 	done
