@@ -43,6 +43,7 @@ bridge_interface() {(
 		config_get iftype "$cfg" type
 		[ "$iftype" = bridge ] && config_get "$cfg" ifname
 		#prepare_interface_bridge "$cfg"
+		brctl addif br-lan "$ifname"
 		return $?
 	done
 )}
