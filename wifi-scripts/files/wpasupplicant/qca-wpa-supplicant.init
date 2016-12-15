@@ -1,4 +1,4 @@
-#!/bin/sh /etc/rc.common
+#!/bin/sh
 #
 # Copyright (c) 2016, The Linux Foundation. All rights reserved.
 #
