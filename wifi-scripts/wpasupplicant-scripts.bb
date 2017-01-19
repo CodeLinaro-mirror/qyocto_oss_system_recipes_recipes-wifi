@@ -6,6 +6,9 @@ FILESEXTRAPATHS_prepend := "${THISDIR}/files:"
 
 S = "${WORKDIR}/wpasupplicant-scripts"
 
+inherit update-rc.d
+inherit update-alternatives
+
 SRC_URI = "file://wpasupplicant"
 
 FILES_${PN} += "${baselib}/wifi/*"
