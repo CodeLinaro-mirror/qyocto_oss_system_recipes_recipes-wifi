@@ -720,6 +720,10 @@ enable_qcawifi() {
 	config_get dscp_tid_map "$device" dscp_tid_map
 	[ -n "$dscp_tid_map" ] && iwpriv "$phy" set_dscp_tid_map $dscp_tid_map
 
+        #Default enable IGMP overide & TID=6
+	iwpriv "$phy" sIgmpDscpOvrid 1
+	iwpriv "$phy" sIgmpDscpTidMap 6
+
 	config_get_bool igmp_dscp_ovride "$device" igmp_dscp_ovride
 	[ -n "$igmp_dscp_ovride" ] && iwpriv "$phy" sIgmpDscpOvrid "$igmp_dscp_ovride"
 
@@ -1040,10 +1044,10 @@ enable_qcawifi() {
 			1|on|enabled) wds=1;;
 			*) wds=0;;
 		esac
-		#iwpriv "$ifname" wds "$wds" >/dev/null 2>&1
+		iwpriv "$ifname" wds "$wds" >/dev/null 2>&1
 
-		#config_get  backhaul "$vif" backhaul 0
-                #iwpriv "$ifname" backhaul "$backhaul" >/dev/null 2>&1
+		config_get  backhaul "$vif" backhaul 0
+                iwpriv "$ifname" backhaul "$backhaul" >/dev/null 2>&1
 
 		config_get TxBFCTL "$vif" TxBFCTL
 		[ -n "$TxBFCTL" ] && iwpriv "$ifname" TxBFCTL "$TxBFCTL"
