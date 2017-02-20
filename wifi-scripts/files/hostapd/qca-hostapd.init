@@ -21,8 +21,9 @@
 start() {
 	if  [ -e "/var/run/hostapd-global.pid" ]
 	then
-		kill $(cat /var/run/hostapd-global.pid) &> /dev/null
-		rm /var/run/hostapd-global.pid &> /dev/null
+		if ! kill $(cat /var/run/hostapd-global.pid) > /dev/null 2>&1; then
+			echo "Could not send SIGTERM to hostapd" >&2
+		fi
 	fi
 	hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid &
 }

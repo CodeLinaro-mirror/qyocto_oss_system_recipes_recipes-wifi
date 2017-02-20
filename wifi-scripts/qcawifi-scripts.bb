@@ -35,4 +35,4 @@ do_install() {
 
 INITSCRIPT_PACKAGES = "qcawifi-scripts"
 INITSCRIPT_NAME = "qca-readcaldata"
-INITSCRIPT_PARAMS = "start 70 S . stop 70 0 6 1 ."
+INITSCRIPT_PARAMS = "start 50 S . stop 50 0 6 1 ."

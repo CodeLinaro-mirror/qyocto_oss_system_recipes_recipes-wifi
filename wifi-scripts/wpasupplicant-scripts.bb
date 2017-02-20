@@ -38,4 +38,4 @@ do_install() {
 
 INITSCRIPT_PACKAGES = "wpasupplicant-scripts"
 INITSCRIPT_NAME = "qca-wpasupplicant"
-INITSCRIPT_PARAMS = "start 70 S . stop 70 0 6 1 ."
+INITSCRIPT_PARAMS = "start 50 S . stop 50 0 6 1 ."
