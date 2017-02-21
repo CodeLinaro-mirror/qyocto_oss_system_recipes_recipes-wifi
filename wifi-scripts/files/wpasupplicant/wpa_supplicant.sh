@@ -281,7 +281,7 @@ EOF
                 # change also in wrapd_api.c file.
 		[ -f "/var/run/wpa_supplicant-$ifname.lock" ] &&
 			rm /var/run/wpa_supplicant-$ifname.lock
-		wpa_cli -g /var/run/wpa_supplicantglobal interface_add  $ifname /var/run/wpa_supplicant-$ifname.conf athr /var/run/wpa_supplicant-$ifname "" $bridge
+		wpa_cli -g /var/run/wpa_supplicantglobal interface_add  $ifname /var/run/wpa_supplicant-$ifname.conf athr /var/run/wpa_supplicant-$ifname "" br-lan
 		touch /var/run/wpa_supplicant-$ifname.lock
     }
 }
