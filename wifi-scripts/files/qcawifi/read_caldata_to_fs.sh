@@ -9,6 +9,8 @@
 . /lib/functions.sh
 . /lib/ipq806x.sh
 
+ipq806x_board_detect
+
 do_load_ipq4019_board_bin()
 {
     local board=$(ipq806x_board_name)
