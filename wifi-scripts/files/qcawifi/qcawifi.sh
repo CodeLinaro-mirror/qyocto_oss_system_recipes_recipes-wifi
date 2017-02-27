@@ -1629,7 +1629,7 @@ enable_qcawifi() {
 		[ -z "$net_cfg" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
                         [ -f /sys/class/net/${ifname}/parent ] && { \
 				bridge="$(bridge_interface "$net_cfg")"
-				config_set "$vif" bridge "$bridge"
+				config_set "$vif" bridge br-lan
                         }
 		}
 
@@ -1681,7 +1681,7 @@ enable_qcawifi() {
 					}
 				fi
 		esac
-		[ -z "$bridge" -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
+		[ -z br-lan -o "$isolate" = 1 -a "$mode" = "wrap" ] || {
                         [ -f /sys/class/net/${ifname}/parent ] && { \
 				start_net "$ifname" "$net_cfg"
                         }
