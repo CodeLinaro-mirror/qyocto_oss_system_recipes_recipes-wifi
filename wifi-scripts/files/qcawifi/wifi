@@ -256,9 +256,12 @@ wifi_trap() {
 DEVICES=
 DRIVERS=
 include /lib/wifi
+
+lock /var/run/wifilock
+
 scan_wifi
 
-trap 'wifi_trap; exit' INT TERM ABRT QUIT ALRM
+trap " " INT TERM ABRT QUIT ALRM
 
 case "$1" in
 	down) wifi_updown "disable" "$2";;
@@ -270,3 +273,5 @@ case "$1" in
 	--help|help) usage;;
 	*) wifi_updown "enable" "$2";;
 esac
+
+lock -u /var/run/wifilock

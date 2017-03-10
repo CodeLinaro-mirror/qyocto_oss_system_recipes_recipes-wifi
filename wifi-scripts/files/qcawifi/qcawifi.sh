@@ -188,7 +188,6 @@ config_tx_fc_buf() {
 }
 
 load_qcawifi() {
-	lock /var/run/wifilock
 	local umac_args
 	local qdf_args
 	local ol_args
@@ -353,7 +352,6 @@ load_qcawifi() {
 			umac) [ -d /sys/module/${mod} ] || { \
 
 				modprobe ${mod} ${umac_args} || { \
-					lock -u /var/run/wifilock
 					unload_qcawifi
 					return 1
 				}
@@ -361,7 +359,6 @@ load_qcawifi() {
 
 			qdf) [ -d /sys/module/${mod} ] || { \
 				modprobe ${mod} ${qdf_args} || { \
-					lock -u /var/run/wifilock
 					unload_qcawifi
 					return 1
 				}
@@ -370,7 +367,6 @@ load_qcawifi() {
 			qca_ol) [ -d /sys/module/${mod} ] || { \
 
 				modprobe ${mod} ${ol_args} || { \
-					lock -u /var/run/wifilock
 					unload_qcawifi
 					return 1
 				}
@@ -379,7 +375,6 @@ load_qcawifi() {
 			qca_da|ath_dev|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
 				[ -d /sys/module/${mod} ] || { \
 					modprobe ${mod} || { \
-						lock -u /var/run/wifilock
 						unload_qcawifi
 						return 1
 					}
@@ -389,7 +384,6 @@ load_qcawifi() {
 			ath_pktlog) [ $enable_pktlog_support -eq 0 ] || { \
 				[ -d /sys/module/${mod} ] || { \
 					modprobe ${mod} || { \
-						lock -u /var/run/wifilock
 						unload_qcawifi
 						return 1
 					}
@@ -398,7 +392,6 @@ load_qcawifi() {
 
 			*) [ -d /sys/module/${mod} ] || { \
 				modprobe ${mod} || { \
-					lock -u /var/run/wifilock
 					unload_qcawifi
 					return 1
 				}
@@ -426,7 +419,6 @@ load_qcawifi() {
 			cat "1" > /tmp/no_qca_da
 		fi
 	fi
-	lock -u /var/run/wifilock
 }
 
 unload_qcawifi() {
@@ -434,14 +426,12 @@ unload_qcawifi() {
 	config_foreach disable_qcawifi wifi-device
 	eval "type lowi_teardown" >/dev/null 2>&1 && lowi_teardown
 	sleep 3
-	lock /var/run/wifilock
 	for mod in $(cat /lib/wifi/qca-wifi-modules | sed '1!G;h;$!d'); do
         case ${mod} in
             mem_manager) continue;
             esac
 		[ -d /sys/module/${mod} ] && rmmod ${mod}
 	done
-	lock -u /var/run/wifilock
 }
 
 
