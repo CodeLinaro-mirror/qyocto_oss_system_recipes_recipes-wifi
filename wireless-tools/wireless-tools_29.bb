@@ -17,7 +17,9 @@ SRC_URI = "http://www.hpl.hp.com/personal/Jean_Tourrilhes/Linux/wireless_tools.$
            file://004-increase_iwlist_buffer.patch \
            file://005-Fix-32-octet-SSID-not-getting-displayed.patch \
            file://006-display-txpower-in-decimal.patch \
+           file://007-Fix-invokes-undefined-behavior-warning.patch \
            file://100-fix-iwpriv-limit.patch \
+           file://101-WAR-to-display-correct-Max-bit-rates.patch \
           "
 SRC_URI[md5sum] = "e06c222e186f7cc013fd272d023710cb"
 SRC_URI[sha256sum] = "6fb80935fe208538131ce2c4178221bab1078a1656306bce8909c19887e2e5a1"
@@ -33,21 +35,15 @@ EXTRA_OEMAKE = "-e 'BUILD_SHARED=y' \
 		'INSTALL_MAN=${D}${mandir}'"
 
 do_compile() {
-	oe_runmake all libiw.a
+	oe_runmake iwmulticall
 }
 
 do_install() {
-	oe_runmake PREFIX=${D} install-iwmulticall install-dynamic install-man install-hdr
-	install -d ${D}${sbindir}
-	install -m 0755 ifrename ${D}${sbindir}/ifrename
+	oe_runmake PREFIX=${D} install-iwmulticall install-dynamic install-hdr
 }
 
-PACKAGES = "libiw libiw-dev libiw-doc ifrename-doc ifrename ${PN} ${PN}-doc ${PN}-dbg"
+PACKAGES = "libiw libiw-dev ${PN} ${PN}-doc ${PN}-dbg"
 
 FILES_libiw = "${libdir}/*.so.*"
 FILES_libiw-dev = "${libdir}/*.a ${libdir}/*.so ${includedir}"
-FILES_libiw-doc = "${mandir}/man7"
-FILES_ifrename = "${sbindir}/ifrename"
-FILES_ifrename-doc = "${mandir}/man8/ifrename.8 ${mandir}/man5/iftab.5"
 FILES_${PN} = "${bindir} ${sbindir}/iw* ${base_sbindir} ${base_bindir} ${sysconfdir}/network"
-FILES_${PN}-doc = "${mandir}"
