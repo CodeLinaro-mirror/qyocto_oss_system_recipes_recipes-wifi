@@ -1,0 +1,13 @@
+[Unit]
+Description=WLAN Driver initialization
+Before=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/etc/ath/service_scripts/rc.wlan up
+ExecReload=/etc/ath/service_scripts/rc.wlan reload
+ExecStop=/etc/ath/service_scripts/rc.wlan down
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

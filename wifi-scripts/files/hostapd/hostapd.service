@@ -1,0 +1,15 @@
+[Unit]
+Description=WLAN Hostapd daemon
+Before=network.target
+
+[Service]
+Type=forking
+PIDFile=/var/run/hostapd-global-serviced.pid
+ExecStart=/usr/sbin/hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+ExecReload=/usr/bin/killall hostapd && /usr/sbin/hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
+ExecStop=/usr/bin/killall hostapd
+RemainAfterExit=yes
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

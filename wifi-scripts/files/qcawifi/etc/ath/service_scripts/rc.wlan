@@ -1,0 +1,313 @@
+#!/bin/sh
+#
+# Copyright (c) 2018, The Linux Foundation. All rights reserved.
+#
+#  Permission to use, copy, modify, and/or distribute this software for any
+#  purpose with or without fee is hereby granted, provided that the above
+#  copyright notice and this permission notice appear in all copies.
+#
+#  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+#  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+#  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+#  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+#  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+#  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+#  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+#
+#
+####################################################################
+#
+# WLAN Initialization script
+#
+# This script will initialize the wlan modules required for operation
+# of the AP hardware.  There are several module parameters that
+# can be set to modify the operation of the AP.  These are set to
+# default values (or not used) by the driver if not defined.
+#
+#
+###################################################################
+
+service /tmp/wifi_module_params 2>/dev/null
+
+###################################################################
+## Function to unload all modules
+###################################################################
+
+_ath_unload()
+{
+    for mod in $(cat /etc/ath/qca-wifi-modules | sed '1!G;h;$!d'); do
+    case ${mod} in
+        mem_manager) continue;
+        esac
+            [ -d /sys/module/${mod} ] && rmmod ${mod}
+    done
+}
+
+KVER=`uname -r | cut -f 1 -d '-'`
+MODULE_PATH=/lib/modules/$KVER/kernel/drivers/qca-wifi/
+
+
+config_low_targ_clkspeed() {
+        local board_name
+        [ -f /tmp/sysinfo/board_name ] && {
+                board_name=$(cat /tmp/sysinfo/board_name)
+        }
+
+        case "$board_name" in
+                ap147 | ap151)
+                   echo "true"
+                ;;
+                *) echo "false"
+                ;;
+        esac
+}
+
+###################################################################
+## The input parameter is either up or down.  We assume that
+## if no argument is provided, UP is intended
+###################################################################
+
+echo "Args: $#"
+
+_ath_load()
+{
+
+    local board_name
+    local cfg_low_targ_clkspeed
+    local qca_da_needed=0
+    local qca_ol_needed=0
+    local def_pktlog_support=1
+
+    #
+    # Determine if the modules are already up.  If so, simply
+    # exit without error.
+    #
+
+    MODLIST=`lsmod | grep ath_hal`
+
+    if [ "${MODLIST}" != "" ]; then
+	rm -f /tmp/.apup
+        exit 0
+    fi
+
+    #
+    # Calculate the parameter values required.  Add the appropriate settings
+    # to the strings
+    #
+
+    [ -f /tmp/sysinfo/board_name ] && {
+        board_name=$(cat /tmp/sysinfo/board_name)
+    }
+    memtotal=$(grep MemTotal /proc/meminfo | awk '{print $2}')
+
+    case "$board_name" in
+        ap-dk01.1-c1 | ap-dk01.1-c2 | ap-dk04.1-c1 | ap-dk04.1-c2 | ap-dk04.1-c3)
+                if [ $memtotal -le 131072 ]; then
+                        echo 1 > /proc/net/skb_recycler/max_skbs
+                        echo 1 > /proc/net/skb_recycler/max_spare_skbs
+                        append umac_args "low_mem_system=1"
+                fi
+        ;;
+        ap152 | ap147 | ap151 | ap135 | ap137)
+                if [ $memtotal -le 66560 ]; then
+                        def_pktlog_support=0
+                fi
+        ;;
+    esac
+
+    QCA_OL_ARGS=""
+
+    [ -n "$TESTMODE" ] && QCA_OL_ARGS="testmode=$TESTMODE $QCA_OL_ARGS"
+    [ -n "$VOW_CONFIG" ] && QCA_OL_ARGS="vow_config=$VOW_CONFIG $QCA_OL_ARGS"
+    [ -n "$CARRIER_VOW_CONFIG" ] && QCA_OL_ARGS="carrier_vow_config=$CARRIER_VOW_CONFIG $QCA_OL_ARGS"
+    [ -n "$OL_BK_MIN_FREE" ] && QCA_OL_ARGS="OL_ACBKMinfree=$OL_BK_MIN_FREE $QCA_OL_ARGS"
+    [ -n "$OL_BE_MIN_FREE" ] && QCA_OL_ARGS="OL_ACBEMinfree=$OL_BE_MIN_FREE $QCA_OL_ARGS"
+    [ -n "$OL_VI_MIN_FREE" ] && QCA_OL_ARGS="OL_ACVIMinfree=$OL_VI_MIN_FREE $QCA_OL_ARGS"
+    [ -n "$OL_VO_MIN_FREE" ] && QCA_OL_ARGS="OL_ACVOMinfree=$OL_VO_MIN_FREE $QCA_OL_ARGS"
+    [ -n "$AR900B_EMU" ] && QCA_OL_ARGS="ar900b_emu=$AR900B_EMU $QCA_OL_ARGS"
+    [ -n "$FRAC" ] && QCA_OL_ARGS="frac=$FRAC $QCA_OL_ARGS"
+    [ -n "$INTVAL" ] && QCA_OL_ARGS="intval=$INTVAL $QCA_OL_ARGS"
+    [ -n "$FW_DUMP_OPTIONS" ] && QCA_OL_ARGS="fw_dump_options=$FW_DUMP_OPTIONS $QCA_OL_ARGS"
+    [ -n "$ENABLEUARTPRINT" ] && QCA_OL_ARGS="enableuartprint=$ENABLEUARTPRINT $QCA_OL_ARGS"
+    [ -n "$AR900B_20_TARG_CLK" ] && QCA_OL_ARGS="ar900b_20_targ_clk=$AR900B_20_TARG_CLK $QCA_OL_ARGS"
+    [ -n "$QCA9888_20_TARG_CLK" ] && QCA_OL_ARGS="qca9888_20_targ_clk=$QCA9888_20_TARG_CLK $QCA_OL_ARGS"
+
+    cfg_low_targ_clkspeed=$(config_low_targ_clkspeed)
+    [ -z "$QCA9888_20_TARG_CLK" ] && [ $cfg_low_targ_clkspeed = "true" ] && QCA_OL_ARGS="qca9888_20_targ_clk=300000000 $QCA_OL_ARGS"
+
+    [ -n "$MAX_DESCS" ] && QCA_OL_ARGS="max_descs=$MAX_DESCS $QCA_OL_ARGS"
+    [ -n "$MAX_PEERS" ] && QCA_OL_ARGS="max_peers=$MAX_PEERS $QCA_OL_ARGS"
+    [ -n "$QWRAP_ENABLE" ] && QCA_OL_ARGS="qwrap_enable=$QWRAP_ENABLE $QCA_OL_ARGS"
+    [ -n "$OTP_MOD_PARAM" ] && QCA_OL_ARGS="otp_mod_param=$OTP_MOD_PARAM $QCA_OL_ARGS"
+    [ -n "$MAX_ACTIVE_PEERS" ] && QCA_OL_ARGS="max_active_peers=$MAX_ACTIVE_PEERS $QCA_OL_ARGS"
+    [ -n "$ENABLE_SMART_ANTENNA" ] && QCA_OL_ARGS="enable_smart_antenna=$ENABLE_SMART_ANTENNA $QCA_OL_ARGS"
+    [ -n "$MAX_CLIENTS" ] && QCA_OL_ARGS="max_clients=$MAX_CLIENTS $QCA_OL_ARGS"
+    [ -n "$MAX_VAPS" ] && QCA_OL_ARGS="max_vaps=$MAX_VAPS $QCA_OL_ARGS"
+    [ -n "$LTEU_SUPPORT" ] && QCA_OL_ARGS="lteu_support=$LTEU_SUPPORT $QCA_OL_ARGS"
+    [ -n "$ENABLE_MESH_SUPPORT" ] && QCA_OL_ARGS="enable_mesh_support=$ENABLE_MESH_SUPPORT $QCA_OL_ARGS"
+
+
+    UMAC_ARGS=""
+    [ -n "$AP_ENABLE_ATF" ] && UMAC_ARGS="atf_mode=$AP_ENABLE_ATF $UMAC_ARGS"
+    [ -n "$ATF_MSDU_DESC" ] && UMAC_ARGS="atf_msdu_desc=$ATF_MSDU_DESC $UMAC_ARGS"
+    [ -n "$ATF_PEERS" ] && UMAC_ARGS="atf_peers=$ATF_PEERS $UMAC_ARGS"
+    [ -n "$ATF_MAX_VDEVS" ] && UMAC_ARGS="atf_max_vdevs=$ATF_MAX_VDEVS $UMAC_ARGS"
+    [ -n "$ENABLE_SMART_ANTENNA_DA" ] && UMAC_ARGS="enable_smart_antenna_da=$ENABLE_SMART_ANTENNA_DA $UMAC_ARGS"
+
+    if [ -n "$ENABLE_MESH_SUPPORT" ]
+    then
+        [ -n "$ENABLE_MESH_PEER_CAP_UPDATE" ] && UMAC_ARGS="enable_mesh_peer_cap_update=$ENABLE_MESH_PEER_CAP_UPDATE $UMAC_ARGS"
+    fi
+
+    [ -n "$ENABLE_PKTLOG_SUPPORT" ] && UMAC_ARGS="enable_pktlog_support=$ENABLE_PKTLOG_SUPPORT $UMAC_ARGS"
+
+    ATH_DEV_ARGS=""
+    [ -n "$ATH_DEV_ARGS" ] && UMAC_ARGS="paprd_enable=$PAPRD_ENABLE $ATH_DEV_ARGS"
+
+
+    QDF_ARGS=""
+    [ -n "$PREALLOC_DISABLED" ] && QDF_ARGS="prealloc_disabled=$PREALLOC_DISABLED $QDF_ARGS"
+
+    DFS_ARGS=""
+    if [ "${DFS_domainoverride}" != "" ]; then
+        DFS_ARGS="domainoverride=$DFS_domainoverride $DFS_ARGS"
+    fi
+    if [ "${DFS_usenol}" != "" ]; then
+        DFS_ARGS="usenol=$DFS_usenol $DFS_ARGS"
+    fi
+
+    SPECTRAL_ARGS="maxholdintvl=5000 nfrssi=1 nobeacons=0"
+
+#
+# Finally, insert the modules
+#
+
+    for mod in $(cat /etc/ath/qca-wifi-modules); do
+        case ${mod} in
+            umac) [ -d /sys/module/${mod} ] || { \
+                insmod $MODULE_PATH${mod}.ko $UMAC_ARGS || { \
+                    _ath_unload
+                        return 1
+                }
+            };;
+
+            qdf) [ -d /sys/module/${mod} ] || { \
+                insmod $MODULE_PATH${mod}.ko $QDF_ARGS || { \
+                    _ath_unload
+                        return 1
+                }
+            };;
+
+            qca_ol) [ -f /tmp/no_qca_ol ] || { \
+                [ -d /sys/module/${mod} ] || { \
+                    insmod $MODULE_PATH${mod}.ko $QCA_OL_ARGS || { \
+                        _ath_unload
+                            return 1
+                    }
+                }
+            };;
+
+            ath_dev) [ -f /tmp/no_qca_da ] || { \
+                [ -d /sys/module/${mod} ] || { \
+                    insmod $MODULE_PATH${mod}.ko $ATH_DEV_ARGS || { \
+                        _ath_unload
+                            return 1
+                    }
+                }
+            };;
+
+            qca_da|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
+                [ -d /sys/module/${mod} ] || { \
+                    insmod $MODULE_PATH${mod}.ko || { \
+                        _ath_unload
+                            return 1
+                    }
+                }
+            };;
+
+            ath_pktlog) [ "${ENABLE_PKTLOG_SUPPORT}" = "0" ] || { \
+                [ -d /sys/module/${mod} ] || { \
+                    insmod $MODULE_PATH${mod}.ko || { \
+                        _ath_unload
+                            return 1
+                    }
+                }
+            };;
+
+            ath_dfs) [ -d /sys/module/${mod} ] || { \
+                insmod $MODULE_PATH${mod}.ko $DFS_ARGS || { \
+                    _ath_unload
+                        return 1
+                }
+            };;
+
+            ath_spectral) [ -d /sys/module/${mod} ] || { \
+                insmod $MODULE_PATH${mod}.ko $SPECTRAL_ARGS || { \
+                    _ath_unload
+                        return 1
+                }
+            };;
+
+            *) [ -d /sys/module/${mod} ] || { \
+                insmod $MODULE_PATH${mod}.ko || { \
+                    _ath_unload
+                        return 1
+                }
+            };;
+
+        esac
+    done
+
+    # Remove DA/OL modules, if no DA/OL chipset found
+    for device in $(ls -d /sys/class/net/wifi* 2>&-); do
+        [[ -f $device/is_offload ]] || {
+                qca_da_needed=1
+        }
+        [[ -f $device/is_offload ]] && {
+                qca_ol_needed=1
+        }
+    done
+
+    if [ $qca_ol_needed -eq 0 ]; then
+        if [ ! -f /tmp/no_qca_ol ]; then
+                echo "No offload chipsets found." >/dev/console
+                rmmod qca_ol > /dev/null 2> /dev/null
+                cat "1" > /tmp/no_qca_ol
+        fi
+    fi
+
+    if [ $qca_da_needed -eq 0 ]; then
+        if [ ! -f /tmp/no_qca_da ]; then
+                echo "No Direct-Attach chipsets found." >/dev/console
+                rmmod qca_da > /dev/null 2> /dev/null
+                rmmod ath_dev > /dev/null 2> /dev/null
+                rmmod hst_tx99 > /dev/null 2> /dev/null
+                rmmod ath_rate_atheros > /dev/null 2> /dev/null
+                rmmod ath_hal > /dev/null 2> /dev/null
+                cat "1" > /tmp/no_qca_da
+        fi
+    fi
+
+## TODO Pavan: Revisit
+# Remove the temporary file to notify VAP creation  is successful
+    rm -f /tmp/.apup
+}
+
+if [ "$1" = "up" ]; then
+    _ath_load
+elif [ "$1" = "down" ]; then
+    /etc/ath/killVAP all
+    _ath_unload
+elif [ "$1" = "reload" ]; then
+#
+# First, check to see if all of the VAPs have been eliminated
+# If not, kill them all.  Don't continue, since this script
+# will be called by killVAP all
+#
+    /etc/ath/killVAP all
+
+    _ath_unload
+    _ath_load
+else
+    echo "Invalid Args"
+fi
