@@ -1,6 +1,6 @@
 [Unit]
 Description=WLAN Driver initialization
-Before=network.target
+After=systemd-modules-load.service
 
 [Service]
 Type=oneshot

@@ -1,10 +1,10 @@
 [Unit]
 Description=WLAN Hostapd daemon
-Before=network.target
+After=qcawifi.service
 
 [Service]
 Type=forking
-PIDFile=/var/run/hostapd-global-serviced.pid
+PIDFile=/var/run/hostapd-global.pid
 ExecStart=/usr/sbin/hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
 ExecReload=/usr/bin/killall hostapd && /usr/sbin/hostapd -g /var/run/hostapd/global -B -P /var/run/hostapd-global.pid
 ExecStop=/usr/bin/killall hostapd
