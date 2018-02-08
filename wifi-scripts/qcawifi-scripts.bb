@@ -21,6 +21,7 @@ do_install() {
 	install -d ${D}/etc/ath/service_scripts/
 	install -d ${D}${systemd_unitdir}/system/
 	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/rc.wlan ${D}/etc/ath/service_scripts/rc.wlan
+	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/read_caldata_to_fs.sh ${D}/etc/ath/service_scripts/read_caldata_to_fs.sh
 
 	install -m 0644 ${WORKDIR}/qcawifi/qcawifi.service ${D}${systemd_unitdir}/system/
 }

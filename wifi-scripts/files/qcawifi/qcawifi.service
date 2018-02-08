@@ -4,6 +4,7 @@ After=systemd-modules-load.service
 
 [Service]
 Type=oneshot
+ExecStartPre=/etc/ath/service_scripts/read_caldata_to_fs.sh start
 ExecStart=/etc/ath/service_scripts/rc.wlan up
 ExecReload=/etc/ath/service_scripts/rc.wlan reload
 ExecStop=/etc/ath/service_scripts/rc.wlan down
