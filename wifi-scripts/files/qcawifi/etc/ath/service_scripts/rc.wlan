@@ -27,7 +27,7 @@
 #
 ###################################################################
 
-service /tmp/wifi_module_params 2>/dev/null
+service /etc/ath/wifi_module_params 2>/dev/null
 
 ###################################################################
 ## Function to unload all modules
