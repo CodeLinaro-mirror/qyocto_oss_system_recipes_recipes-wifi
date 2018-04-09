@@ -24,5 +24,6 @@ do_install() {
 	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/read_caldata_to_fs.sh ${D}/etc/ath/service_scripts/read_caldata_to_fs.sh
 	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/wifi_module_params ${D}/etc/ath/wifi_module_params
 
+	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/update_smp_affinity.sh ${D}/etc/ath/service_scripts/update_smp_affinity.sh
 	install -m 0644 ${WORKDIR}/qcawifi/qcawifi.service ${D}${systemd_unitdir}/system/
 }

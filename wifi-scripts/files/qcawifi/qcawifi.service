@@ -7,6 +7,7 @@ Type=oneshot
 ExecStartPre=/etc/ath/service_scripts/read_caldata_to_fs.sh start
 ExecStart=/etc/ath/service_scripts/rc.wlan up
 ExecReload=/etc/ath/service_scripts/rc.wlan reload
+ExecStartPost=/etc/ath/service_scripts/update_smp_affinity.sh start
 ExecStop=/etc/ath/service_scripts/rc.wlan down
 RemainAfterExit=yes
 
