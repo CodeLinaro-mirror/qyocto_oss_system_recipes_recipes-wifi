@@ -27,7 +27,7 @@
 #
 ###################################################################
 
-service /etc/ath/wifi_module_params 2>/dev/null
+. /etc/ath/wifi_module_params 2>/dev/null
 
 ###################################################################
 ## Function to unload all modules
@@ -145,9 +145,7 @@ _ath_load()
     [ -n "$MAX_VAPS" ] && QCA_OL_ARGS="max_vaps=$MAX_VAPS $QCA_OL_ARGS"
     [ -n "$LTEU_SUPPORT" ] && QCA_OL_ARGS="lteu_support=$LTEU_SUPPORT $QCA_OL_ARGS"
     [ -n "$ENABLE_MESH_SUPPORT" ] && QCA_OL_ARGS="enable_mesh_support=$ENABLE_MESH_SUPPORT $QCA_OL_ARGS"
-    #Hard-coding to 1. Need to figure out a proper way to configure WiFi module parameters
-    QCA_OL_ARGS="wlanstats_config=1 $QCA_OL_ARGS"
-
+    [ -n "$WLANSTATS_CONFIG" ] && QCA_OL_ARGS="wlanstats_config=$WLANSTATS_CONFIG $QCA_OL_ARGS"
 
     UMAC_ARGS=""
     [ -n "$AP_ENABLE_ATF" ] && UMAC_ARGS="atf_mode=$AP_ENABLE_ATF $UMAC_ARGS"
