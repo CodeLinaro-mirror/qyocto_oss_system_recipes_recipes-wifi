@@ -29,6 +29,11 @@
 
 . /etc/ath/wifi_module_params 2>/dev/null
 
+function update_ini_file()
+{
+        grep -q $1 /ini/global.ini && sed -i "/$1=/c $1=$2" /ini/global.ini || echo $1=$2 >> /ini/global.ini
+}
+
 ###################################################################
 ## Function to unload all modules
 ###################################################################
@@ -78,6 +83,15 @@ _ath_load()
     local qca_ol_needed=0
     local def_pktlog_support=1
 
+    echo -n "/ini" > /sys/module/firmware_class/parameters/path
+
+    if [ ! -d "/cfg/default" ]; then
+         mkdir -p /cfg/default
+         cp -rf /ini/* /cfg/default/
+    fi
+
+    cp /cfg/default/* /ini/
+
     #
     # Determine if the modules are already up.  If so, simply
     # exit without error.
@@ -115,68 +129,139 @@ _ath_load()
         ;;
     esac
 
+    update_ini_file cfg80211_config "1"
+
+    [ "$DEBUGTXBF_ULOFDMA" = "Y" ] && echo Y > /sys/module/cnss2/parameters/qca6290_support
+    [ "$DEBUGTXBF_ULOFDMA" = "N" ] && echo N > /sys/module/cnss2/parameters/qca6290_support
+
     QCA_OL_ARGS=""
 
     [ -n "$TESTMODE" ] && QCA_OL_ARGS="testmode=$TESTMODE $QCA_OL_ARGS"
-    [ -n "$VOW_CONFIG" ] && QCA_OL_ARGS="vow_config=$VOW_CONFIG $QCA_OL_ARGS"
-    [ -n "$CARRIER_VOW_CONFIG" ] && QCA_OL_ARGS="carrier_vow_config=$CARRIER_VOW_CONFIG $QCA_OL_ARGS"
-    [ -n "$OL_BK_MIN_FREE" ] && QCA_OL_ARGS="OL_ACBKMinfree=$OL_BK_MIN_FREE $QCA_OL_ARGS"
-    [ -n "$OL_BE_MIN_FREE" ] && QCA_OL_ARGS="OL_ACBEMinfree=$OL_BE_MIN_FREE $QCA_OL_ARGS"
-    [ -n "$OL_VI_MIN_FREE" ] && QCA_OL_ARGS="OL_ACVIMinfree=$OL_VI_MIN_FREE $QCA_OL_ARGS"
-    [ -n "$OL_VO_MIN_FREE" ] && QCA_OL_ARGS="OL_ACVOMinfree=$OL_VO_MIN_FREE $QCA_OL_ARGS"
+    [ -n "$VOW_CONFIG" ] && update_ini_file vow_config "$VOW_CONFIG"
+    [ -n "$CARRIER_VOW_CONFIG" ] && update_ini_file carrier_vow_config "$CARRIER_VOW_CONFIG"
+    [ -n "$FW_VOW_STATS_ENABLE" ] && update_ini_file fw_vow_stats_enable "$FW_VOW_STATS_ENABLE"
+    [ -n "$OL_BK_MIN_FREE" ] && update_ini_file OL_ACBKMinfree "$OL_BK_MIN_FREE"
+    [ -n "$OL_BE_MIN_FREE" ] && update_ini_file OL_ACBEMinfree "$OL_BE_MIN_FREE"
+    [ -n "$OL_VI_MIN_FREE" ] && update_ini_file OL_ACVIMinfree "$OL_VI_MIN_FREE"
+    [ -n "$OL_VO_MIN_FREE" ] && update_ini_file OL_ACVOMinfree "$OL_VO_MIN_FREE"
     [ -n "$AR900B_EMU" ] && QCA_OL_ARGS="ar900b_emu=$AR900B_EMU $QCA_OL_ARGS"
     [ -n "$FRAC" ] && QCA_OL_ARGS="frac=$FRAC $QCA_OL_ARGS"
     [ -n "$INTVAL" ] && QCA_OL_ARGS="intval=$INTVAL $QCA_OL_ARGS"
-    [ -n "$FW_DUMP_OPTIONS" ] && QCA_OL_ARGS="fw_dump_options=$FW_DUMP_OPTIONS $QCA_OL_ARGS"
-    [ -n "$ENABLEUARTPRINT" ] && QCA_OL_ARGS="enableuartprint=$ENABLEUARTPRINT $QCA_OL_ARGS"
+    [ -n "$FW_DUMP_OPTIONS" ] && update_ini_file fw_dump_options "$FW_DUMP_OPTIONS"
+    [ -n "$ENABLEUARTPRINT" ] && update_ini_file enableuartprint "$ENABLEUARTPRINT"
     [ -n "$AR900B_20_TARG_CLK" ] && QCA_OL_ARGS="ar900b_20_targ_clk=$AR900B_20_TARG_CLK $QCA_OL_ARGS"
     [ -n "$QCA9888_20_TARG_CLK" ] && QCA_OL_ARGS="qca9888_20_targ_clk=$QCA9888_20_TARG_CLK $QCA_OL_ARGS"
 
     cfg_low_targ_clkspeed=$(config_low_targ_clkspeed)
     [ -z "$QCA9888_20_TARG_CLK" ] && [ $cfg_low_targ_clkspeed = "true" ] && QCA_OL_ARGS="qca9888_20_targ_clk=300000000 $QCA_OL_ARGS"
 
-    [ -n "$MAX_DESCS" ] && QCA_OL_ARGS="max_descs=$MAX_DESCS $QCA_OL_ARGS"
-    [ -n "$MAX_PEERS" ] && QCA_OL_ARGS="max_peers=$MAX_PEERS $QCA_OL_ARGS"
-    [ -n "$QWRAP_ENABLE" ] && QCA_OL_ARGS="qwrap_enable=$QWRAP_ENABLE $QCA_OL_ARGS"
-    [ -n "$OTP_MOD_PARAM" ] && QCA_OL_ARGS="otp_mod_param=$OTP_MOD_PARAM $QCA_OL_ARGS"
-    [ -n "$MAX_ACTIVE_PEERS" ] && QCA_OL_ARGS="max_active_peers=$MAX_ACTIVE_PEERS $QCA_OL_ARGS"
+    [ -n "$MAX_DESCS" ] && update_ini_file max_descs "$MAX_DESCS"
+    [ -n "$MAX_PEERS" ] && update_ini_file max_peers "$MAX_PEERS"
+    [ -n "$CCE_DISABLE" ] && update_ini_file cce_disable "$CCE_DISABLE"
+    [ -n "$QWRAP_ENABLE" ] && update_ini_file qwrap_enable "$QWRAP_ENABLE"
+    [ -n "$OTP_MOD_PARAM" ] && update_ini_file otp_mod_param "$OTP_MOD_PARAM"
+    [ -n "$MAX_ACTIVE_PEERS" ] && update_ini_file max_active_peers "$MAX_ACTIVE_PEERS"
     [ -n "$ENABLE_SMART_ANTENNA" ] && QCA_OL_ARGS="enable_smart_antenna=$ENABLE_SMART_ANTENNA $QCA_OL_ARGS"
-    [ -n "$MAX_CLIENTS" ] && QCA_OL_ARGS="max_clients=$MAX_CLIENTS $QCA_OL_ARGS"
-    [ -n "$MAX_VAPS" ] && QCA_OL_ARGS="max_vaps=$MAX_VAPS $QCA_OL_ARGS"
-    [ -n "$LTEU_SUPPORT" ] && QCA_OL_ARGS="lteu_support=$LTEU_SUPPORT $QCA_OL_ARGS"
-    [ -n "$ENABLE_MESH_SUPPORT" ] && QCA_OL_ARGS="enable_mesh_support=$ENABLE_MESH_SUPPORT $QCA_OL_ARGS"
-    [ -n "$WLANSTATS_CONFIG" ] && QCA_OL_ARGS="wlanstats_config=$WLANSTATS_CONFIG $QCA_OL_ARGS"
+    [ -n "$MAX_CLIENTS" ] && update_ini_file max_clients "$MAX_CLIENTS"
+    [ -n "$MAX_VAPS" ] && update_ini_file max_vaps "$MAX_VAPS"
+    [ -n "$LTEU_SUPPORT" ] && update_ini_file lteu_support "$LTEU_SUPPORT"
+    [ -n "$TGT_SCHED_PARAMS" ] && update_ini_file tgt_sched_params "$TGT_SCHED_PARAMS"
+    [ -n "$ENABLE_EAPOL_MINRATE" ] && update_ini_file eapol_minrate_set "$ENABLE_EAPOL_MINRATE"
+    [ -n "$SET_EAPOL_MINRATE_AC" ] && update_ini_file eapol_minrate_ac_set "$SET_EAPOL_MINRATE_AC"
+    [ -n "$ENABLE_MESH_SUPPORT" ] && update_ini_file mesh_support "$ENABLE_MESH_SUPPORT"
 
     UMAC_ARGS=""
     [ -n "$AP_ENABLE_ATF" ] && UMAC_ARGS="atf_mode=$AP_ENABLE_ATF $UMAC_ARGS"
     [ -n "$ATF_MSDU_DESC" ] && UMAC_ARGS="atf_msdu_desc=$ATF_MSDU_DESC $UMAC_ARGS"
     [ -n "$ATF_PEERS" ] && UMAC_ARGS="atf_peers=$ATF_PEERS $UMAC_ARGS"
     [ -n "$ATF_MAX_VDEVS" ] && UMAC_ARGS="atf_max_vdevs=$ATF_MAX_VDEVS $UMAC_ARGS"
-    [ -n "$ENABLE_SMART_ANTENNA_DA" ] && UMAC_ARGS="enable_smart_antenna_da=$ENABLE_SMART_ANTENNA_DA $UMAC_ARGS"
+    [ -n "$ENABLE_SMART_ANTENNA_DA" ] && update_ini_file enable_smart_antenna "$ENABLE_SMART_ANTENNA_DA"
+    [ -n "$SA_VALIDATE_SW" ] && update_ini_file sa_validate_sw "$SA_VALIDATE_SW"
+
+    if [ -n "$NSS_WIFI_OLCFG" ]; then
+           update_ini_file nss_wifi_olcfg "$NSS_WIFI_OLCFG"
+           if [ -n "$NSS_WIFI_NXTHOP_CFG" ]; then
+                  update_ini_file nss_wifi_nxthop_cfg "$NSS_WIFI_NXTHOP_CFG"
+           fi
+    elif [ -f /lib/wifi/wifi_nss_olcfg ]; then
+           NSS_WIFI_OLCFG="$(cat /lib/wifi/wifi_nss_olcfg)"
+
+           if [ $NSS_WIFI_OLCFG != 0 ]; then
+               if [ -f /lib/wifi/wifi_nss_override ] && [ $(cat /lib/wifi/wifi_nss_override) = 1 ]; then
+                      echo "NSS offload disabled due to unsupported config" >&2
+                      update_ini_file nss_wifi_olcfg 0
+               else
+                      update_ini_file nss_wifi_olcfg "$NSS_WIFI_OLCFG"
+                                update_ini_file rx_hash 0
+               fi
+           else
+               update_ini_file nss_wifi_olcfg 0
+           fi
+    fi
+
 
     if [ -n "$ENABLE_MESH_SUPPORT" ]
     then
         [ -n "$ENABLE_MESH_PEER_CAP_UPDATE" ] && UMAC_ARGS="enable_mesh_peer_cap_update=$ENABLE_MESH_PEER_CAP_UPDATE $UMAC_ARGS"
     fi
 
+    [ -n "$G_UNICAST_DEAUTH_ON_STOP" ] && UMAC_ARGS="g_unicast_deauth_on_stop=$G_UNICAST_DEAUTH_ON_STOP $UMAC_ARGS"
     [ -n "$ENABLE_PKTLOG_SUPPORT" ] && UMAC_ARGS="enable_pktlog_support=$ENABLE_PKTLOG_SUPPORT $UMAC_ARGS"
-
-    ATH_DEV_ARGS=""
-    [ -n "$ATH_DEV_ARGS" ] && UMAC_ARGS="paprd_enable=$PAPRD_ENABLE $ATH_DEV_ARGS"
-
+    [ -n "$BEACON_OFFLOAD_DISABLE" ] && update_ini_file beacon_offload_disable "$BEACON_OFFLOAD_DISABLE"
+    [ -n "$SPECTRAL_DISABLE" ] && update_ini_file spectral_disable "$SPECTRAL_DISABLE"
+    [ -n "$HW_MODE_ID" ] && update_ini_file hw_mode_id "$HW_MODE_ID"
+    [ -n "$TWT_ENABLE" ] && update_ini_file twt_enable "$TWT_ENABLE"
 
     QDF_ARGS=""
     [ -n "$PREALLOC_DISABLED" ] && QDF_ARGS="prealloc_disabled=$PREALLOC_DISABLED $QDF_ARGS"
 
-    DFS_ARGS=""
-    if [ "${DFS_domainoverride}" != "" ]; then
-        DFS_ARGS="domainoverride=$DFS_domainoverride $DFS_ARGS"
-    fi
-    if [ "${DFS_usenol}" != "" ]; then
-        DFS_ARGS="usenol=$DFS_usenol $DFS_ARGS"
-    fi
+    if [ -n "$NSS_WIFI_OLCFG" ] && [ "$NSS_WIFI_OLCFG" != "0" ]; then
+	    sysctl dev.nss.n2hcfg.n2h_high_water_core0 >/dev/null 2>/dev/null
+		    NSS_WIFI_OLNUM="$(cat /lib/wifi/wifi_nss_olnum)"
+	case "$board_name" in
+		    ap-hk09*)
+#total pbuf size is 160 bytes,allocate memory for 57184 pbufs
+			    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=9200000 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=68904 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=32768 >/dev/null 2>/dev/null
+			    ;;
+		    ap-ac01)
+#total pbuf size is 160 bytes,allocate memory for 14712 pbufs
+			    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=2400000 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=26432 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=0 >/dev/null 2>/dev/null
 
-    SPECTRAL_ARGS="maxholdintvl=5000 nfrssi=1 nobeacons=0"
+			    ;;
+		    ap-ac02)
+#total pbuf size is 160 bytes,allocate memory for 18808 pbufs
+			    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=3100000 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=30528 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=4096 >/dev/null 2>/dev/null
+			    ;;
+		    ap-hk*)
+			    HK_OL_NUM="$(cat /lib/wifi/wifi_nss_hk_olnum)"
+			    if [ $HK_OL_NUM -eq 2 ]; then
+				    [ -d /sys/module/qca_ol ] || { \
+#total pbuf size is 160 bytes,allocate memory for 39288 pbufs
+					    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=6300000 >/dev/null 2>/dev/null
+						    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=51008 >/dev/null 2>/dev/null
+						    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=24576 >/dev/null 2>/dev/null
+				    }
+		    elif [ $HK_OL_NUM -eq 3 ]; then
+#total pbuf size is 160 bytes,allocate memory for 48504 pbufs
+			    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=7800000 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=60224 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=24576 >/dev/null 2>/dev/null
+			    fi
+			    ;;
+		    *)
+#total pbuf size is 160 bytes,allocate memory for 48456 pbufs
+			    sysctl -w dev.nss.n2hcfg.extra_pbuf_core0=7800000 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_high_water_core0=60176 >/dev/null 2>/dev/null
+			    sysctl -w dev.nss.n2hcfg.n2h_wifi_pool_buf=35840 >/dev/null 2>/dev/null
+			    ;;
+        esac
+        fi
 
 #
 # Finally, insert the modules
@@ -207,16 +292,7 @@ _ath_load()
                 }
             };;
 
-            ath_dev) [ -f /tmp/no_qca_da ] || { \
-                [ -d /sys/module/${mod} ] || { \
-                    insmod $MODULE_PATH${mod}.ko $ATH_DEV_ARGS || { \
-                        _ath_unload
-                            return 1
-                    }
-                }
-            };;
-
-            qca_da|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
+            qca_da|ath_dev|hst_tx99|ath_rate_atheros|ath_hal) [ -f /tmp/no_qca_da ] || { \
                 [ -d /sys/module/${mod} ] || { \
                     insmod $MODULE_PATH${mod}.ko || { \
                         _ath_unload
@@ -231,20 +307,6 @@ _ath_load()
                         _ath_unload
                             return 1
                     }
-                }
-            };;
-
-            ath_dfs) [ -d /sys/module/${mod} ] || { \
-                insmod $MODULE_PATH${mod}.ko $DFS_ARGS || { \
-                    _ath_unload
-                        return 1
-                }
-            };;
-
-            ath_spectral) [ -d /sys/module/${mod} ] || { \
-                insmod $MODULE_PATH${mod}.ko $SPECTRAL_ARGS || { \
-                    _ath_unload
-                        return 1
                 }
             };;
 
