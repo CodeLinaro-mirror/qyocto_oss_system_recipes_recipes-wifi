@@ -29,7 +29,7 @@
 
 . /etc/ath/wifi_module_params 2>/dev/null
 
-function update_ini_file()
+update_ini_file()
 {
         grep -q $1 /ini/global.ini && sed -i "/$1=/c $1=$2" /ini/global.ini || echo $1=$2 >> /ini/global.ini
 }
