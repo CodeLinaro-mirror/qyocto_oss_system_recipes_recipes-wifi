@@ -34,4 +34,5 @@ do_install_append() {
 
 	install -d ${D}${nonarch_base_libdir}/modules/${KERNEL_VERSION}/
 	install -m 0755 ${S}/ipq_cnss2.ko ${D}/${nonarch_base_libdir}/modules/${KERNEL_VERSION}/
+	rm -rf "${D}${base_libdir}/modules/${KERNEL_VERSION}/extra"
 }
