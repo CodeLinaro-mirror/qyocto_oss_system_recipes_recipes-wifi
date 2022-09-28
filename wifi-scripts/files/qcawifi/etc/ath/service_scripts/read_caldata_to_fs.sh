@@ -15,13 +15,19 @@
 #  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 #
 
-. /lib/ipq.sh
-. /lib/functions/boot.sh
+[ -e /lib/ipq.sh ] && . /lib/ipq.sh
+[ -e /lib/functions/boot.sh ] && . /lib/functions/boot.sh
 
 do_load_ipq_board_bin()
 {
-    local board=$(ipq_board_name)
-    local mtdblock=$(find_mtd_part 0:ART)
+    local board_name
+    local mtdblock
+
+    [ -f /tmp/sysinfo/board_name ] && {
+        board_name=ap$(cat /tmp/sysinfo/board_name | awk -F 'ap' '{print$2}')
+    }
+
+    mtdblock=$(find_mtd_part 0:ART)
 
     local apdk="/tmp"
 
@@ -31,9 +37,8 @@ do_load_ipq_board_bin()
     fi
 
     [ -n "$mtdblock" ] || return
-
     # load board.bin
-    case "$board" in
+    case "$board_name" in
             ap-dk0*)
                     mkdir -p ${apdk}
                     dd if=${mtdblock} of=${apdk}/wifi0.caldata bs=32 count=377 skip=128
@@ -44,6 +49,38 @@ do_load_ipq_board_bin()
                     dd if=${mtdblock} of=${apdk}/wifi0.caldata bs=32 count=377 skip=128
                     dd if=${mtdblock} of=${apdk}/wifi1.caldata bs=32 count=377 skip=640
                     dd if=${mtdblock} of=${apdk}/wifi2.caldata bs=32 count=377 skip=1152
+            ;;
+            ap-al02*)
+                    AL_BD_FILENAME=/lib/firmware/IPQ9574/bdwlan.bin
+                    mkdir -p ${apdk}/IPQ9574
+                    if [ -f "$AL_BD_FILENAME" ]; then
+                        FILESIZE=$(stat -Lc%s "$AL_BD_FILENAME")
+                    else
+                        FILESIZE=131072
+                    fi
+
+                    dd if=${mtdblock} of=${apdk}/IPQ9574/caldata.bin bs=1 count=$FILESIZE skip=4096
+                    [ -L /lib/firmware/IPQ9574/caldata.bin ] || \
+                    ln -s ${apdk}/IPQ9574/caldata.bin /lib/firmware/IPQ9574/caldata.bin
+
+                    mkdir -p ${apdk}/qcn9000
+                    dd if=${mtdblock} of=${apdk}/qcn9000/caldata_1.bin bs=1 count=$FILESIZE skip=157696
+                    dd if=${mtdblock} of=${apdk}/qcn9000/caldata_2.bin bs=1 count=$FILESIZE skip=311296
+                    ln -s ${apdk}/qcn9000/caldata_1.bin /lib/firmware/qcn9000/caldata_1.bin
+                    ln -s ${apdk}/qcn9000/caldata_2.bin /lib/firmware/qcn9000/caldata_2.bin
+            ;;
+            ap-al*)
+                    AL_BD_FILENAME=/lib/firmware/IPQ9574/bdwlan.bin
+                    mkdir -p ${apdk}/IPQ9574
+                    if [ -f "$AL_BD_FILENAME" ]; then
+                        FILESIZE=$(stat -Lc%s "$AL_BD_FILENAME")
+                    else
+                        FILESIZE=131072
+                    fi
+
+                    dd if=${mtdblock} of=${apdk}/IPQ9574/caldata.bin bs=1 count=$FILESIZE skip=4096
+                    [ -L /lib/firmware/IPQ9574/caldata.bin ] || \
+                    ln -s ${apdk}/IPQ9574/caldata.bin /lib/firmware/IPQ9574/caldata.bin
             ;;
     esac
 }
