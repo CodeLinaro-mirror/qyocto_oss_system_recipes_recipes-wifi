@@ -12,11 +12,11 @@ S = "${WORKDIR}/wifi-scripts"
 SRC_URI = "file://qcawifi \
 	   file://read_caldata_to_fs.sh"
 
-FILES_${PN} += "/usr/bin/*"
+FILES_${PN} += "/lib/*"
 
 do_install() {
-        install -d ${D}${bindir}
-        install -m 0755 ${WORKDIR}/read_caldata_to_fs.sh ${D}${bindir}
+        install -d ${D}/lib
+        install -m 0755 ${WORKDIR}/read_caldata_to_fs.sh ${D}/lib/
 
 #	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/update_smp_affinity.sh ${D}/etc/ath/service_scripts/update_smp_affinity.sh
 }
