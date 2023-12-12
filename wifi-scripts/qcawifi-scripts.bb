@@ -2,17 +2,17 @@ DESCRIPTION = "WiFi Scripts and Config files"
 LICENSE = "ISC"
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/files/common-licenses/${LICENSE};md5=f3b90e78ea0cffb20bf5cca7947a896d"
 
-FILESEXTRAPATHS_prepend := "${THISDIR}/files:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 #FILESPATH =+ "${TOPDIR}/../wifi:"
-FILESEXTRAPATHS_prepend := "${THISDIR}/files/qcawifi/etc/ath/service_scripts/:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files/qcawifi/etc/ath/service_scripts/:"
 
 S = "${WORKDIR}/wifi-scripts"
 
 SRC_URI = "file://qcawifi \
 	   file://read_caldata_to_fs.sh"
 
-FILES_${PN} += "/lib/*"
+FILES:${PN} += "/lib/*"
 
 do_install() {
         install -d ${D}/lib

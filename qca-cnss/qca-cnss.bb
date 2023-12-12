@@ -1,7 +1,7 @@
 DESCRIPTION = "IPQ CNSS Wifi Platform Driver"
 
 FILESPATH =+ "${TOPDIR}/../opensource/:"
-FILESEXTRAPATHS_prepend := "${THISDIR}/files:"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 LICENSE = "GPLv2"
 LIC_FILES_CHKSUM = "file://main.c;\
@@ -15,7 +15,7 @@ SRC_URI = "file://qca-cnss"
 
 S = "${WORKDIR}/qca-cnss"
 
-FILES_${PN}+="/usr/lib/modules/${KERNEL_VERSION}/"
+FILES:${PN} += "/usr/lib/modules/${KERNEL_VERSION}/"
 
 EXTRA_OEMAKE += "TARGET_SUPPORT=${BASEMACHINE}"
 
@@ -25,7 +25,7 @@ EXTRA_OECONF += "--with-kernel-src=${STAGING_KERNEL_DIR} \
 
 #export CONFIG_BUILD_YOCTO="y"
 
-do_install_append() {
+do_install:append() {
 	install -m 0755 -d ${D}/usr/include
 	install -m 0755 -d ${STAGING_DIR}/usr/include
 
