@@ -9,6 +9,8 @@ beginline=3;endline=10;md5=63e308f9ca42bb024c8a99aee029358b"
 
 inherit autotools-brokensep module
 
+CLEANBROKEN = "1"
+
 do_unpack[deptask] = "do_populate_sysroot"
 DEPENDS = "virtual/kernel"
 SRC_URI = "file://qca-cnss"
