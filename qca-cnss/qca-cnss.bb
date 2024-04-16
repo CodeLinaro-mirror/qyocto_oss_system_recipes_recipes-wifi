@@ -26,6 +26,8 @@ EXTRA_OECONF += "--with-kernel-src=${STAGING_KERNEL_DIR} \
                  --with-sanitized-headers=${STAGING_KERNEL_BUILDDIR}/usr/include"
 
 #export CONFIG_BUILD_YOCTO="y"
+export QCA_CNSS_PCI_SUPPORT="y"
+export QCA_CNSS_DEBUG_SUPPORT="y"
 
 do_install:append() {
 	install -m 0755 -d ${D}/usr/include
