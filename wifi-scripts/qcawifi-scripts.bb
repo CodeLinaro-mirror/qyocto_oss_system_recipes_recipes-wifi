@@ -16,9 +16,9 @@ SRC_URI = "file://qcawifi \
 FILES:${PN} += "/lib/*"
 
 do_install() {
-        install -d ${D}/lib
-        install -m 0755 ${WORKDIR}/read_caldata_to_fs.sh ${D}/lib/
-        install -m 0755 ${WORKDIR}/create_cfg_caldata.sh ${D}/lib/
+	install -d ${D}/lib
+	install -m 0755 ${WORKDIR}/read_caldata_to_fs.sh ${D}/lib/
+	install -m 0755 ${WORKDIR}/create_cfg_caldata.sh ${D}/lib/
 
-#	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/update_smp_affinity.sh ${D}/etc/ath/service_scripts/update_smp_affinity.sh
+	install -m 0755 ${WORKDIR}/qcawifi/etc/ath/service_scripts/update_smp_affinity.sh ${D}/lib/update_smp_affinity.sh
 }
