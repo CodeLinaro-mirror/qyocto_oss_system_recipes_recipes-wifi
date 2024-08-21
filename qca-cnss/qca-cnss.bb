@@ -29,6 +29,12 @@ EXTRA_OECONF += "--with-kernel-src=${STAGING_KERNEL_DIR} \
 export QCA_CNSS_PCI_SUPPORT="y"
 export QCA_CNSS_DEBUG_SUPPORT="y"
 
+do_compile:prepend() {
+	if [ "${KERNEL_VERSION}" > "6.6" ]; then
+	export QCA_CNSS_LINUX_6_x_SUPPORT="y"
+	fi
+}
+
 do_install:append() {
 	install -m 0755 -d ${D}/usr/include
 	install -m 0755 -d ${STAGING_DIR}/usr/include
