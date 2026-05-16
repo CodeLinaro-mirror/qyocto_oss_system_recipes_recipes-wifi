@@ -15,6 +15,21 @@
 # ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 # OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
+# Runtime note:
+# On some RDKB images ipq_board_name is provided by /lib/ipq.sh. Source it when
+# present, but keep a fallback path because some targets expose only
+# /tmp/sysinfo/board_name.
+[ -e /lib/ipq.sh ] && . /lib/ipq.sh
+
+get_rdkb_board_name()
+{
+	if command -v ipq_board_name >/dev/null 2>&1; then
+		ipq_board_name
+	elif [ -f /tmp/sysinfo/board_name ]; then
+		cat /tmp/sysinfo/board_name
+	fi
+}
+
 get_config_file_path()
 {
 	local file_type brd_name board
@@ -33,8 +48,8 @@ get_config_file_path()
 	esac
 
 	[ -f /tmp/sysinfo/board_name ] && {
-		brd_name=$(echo $(ipq_board_name) | awk -F '-' '{print $2}')
-		board=$brd_name$(echo $(ipq_board_name) | awk -F "$brd_name" '{print$2}')
+		brd_name=$(echo $(get_rdkb_board_name) | awk -F '-' '{print $2}')
+		board=$brd_name$(echo $(get_rdkb_board_name) | awk -F "$brd_name" '{print$2}')
 	}
 
 	case "$board" in
@@ -106,9 +121,51 @@ conf_bool_enabled()
 	' "$conf_file"
 }
 
+# Return the raw value string for KEY from CONF.
+# Prints the value to stdout and returns non-zero if KEY is not present.
+conf_get_value()
+{
+	local conf_file="$1"
+	local conf_key="$2"
+
+	[ -f "$conf_file" ] || return 1
+
+	awk -v key="$conf_key" '
+		BEGIN { found = 0 }
+
+		/^[[:space:]]*$/ || /^[[:space:]]*#/ { next }
+
+		{
+			line = $0
+			gsub(/\r/, "", line)
+
+			pos = index(line, "=")
+			if (pos == 0)
+				next
+
+			k = substr(line, 1, pos-1)
+			v = substr(line, pos+1)
+
+			gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
+			gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+
+			if (tolower(k) == tolower(key)) {
+				print v
+				found = 1
+				exit
+			}
+		}
+
+	END {
+		if (!found)
+			exit 1
+	}
+	' "$conf_file"
+}
+
 create_cfg_caldata() {
-	local brd_name=$(echo $(ipq_board_name) | awk -F '-' '{print $2}')
-	local brd=$brd_name$(echo $(ipq_board_name) | awk -F "$brd_name" '{print$2}')
+	local brd_name=$(echo $(get_rdkb_board_name) | awk -F '-' '{print $2}')
+	local brd=$brd_name$(echo $(get_rdkb_board_name) | awk -F "$brd_name" '{print$2}')
 	local fw_caldata=$(get_config_file_path "caldata")
 
 	awk -F ',' -v apdk='/tmp/' -v mtdblock=$1 -v ahb_dir=$2 -v pci_dir=$3 -v pci1_dir=$4 -v board=$brd -v fw_path=$fw_caldata '{
@@ -174,8 +231,8 @@ do_ftm_conf_override()
         #Necessary conditon check, This method will be invoked only for below mentioned RDP's
         #Inside this API, we will update the ftm.conf file with DTS board ID values maintained.
         #This is applicable only for below mentioned RDP's, For other RDP's return [Do nothing]
-        local brd_name=$(echo $(ipq_board_name) | awk -F '-' '{print $2}')
-        local board=$brd_name$(echo $(ipq_board_name) | awk -F "$brd_name" '{print$2}')
+        local brd_name=$(echo $(get_rdkb_board_name) | awk -F '-' '{print $2}')
+        local board=$brd_name$(echo $(get_rdkb_board_name) | awk -F "$brd_name" '{print$2}')
         local ftm_conf_path=$(get_config_file_path "caldata")
         local board_id_2g
         local board_id_5g
@@ -227,25 +284,55 @@ do_ftm_conf_override()
 
 create_cfg_caldata_mr()
 {
-    local brd_name=$(echo $(ipq_board_name) | awk -F '-' '{print $2}')
-    local brd=$brd_name$(echo $(ipq_board_name) | awk -F "$brd_name" '{print$2}')
+    local brd_name=$(echo $(get_rdkb_board_name) | awk -F '-' '{print $2}')
+    local brd=$brd_name$(echo $(get_rdkb_board_name) | awk -F "$brd_name" '{print$2}')
     local ftm_conf_path=$(get_config_file_path "caldata")
     local grep_val=$(grep $brd $ftm_conf_path/ftm.conf)
     local num_rows="$(grep -w -c $brd $ftm_conf_path/ftm.conf)"
     local apdk="/tmp"
 
     local ART_COMPRESSION_ENABLED=0
+    local ART_SLOT_OFFSET_KB=0
+    local ART_PARTITION_SIZE_KB=512
     local READ_IF=$1
+    local WLAN_CALDATA_PARTITION_SIZE=0
 
 
-    if conf_bool_enabled /tmp/art_compression.conf ART_COMPRESSION; then
+    if conf_bool_enabled /tmp/art.conf ART_COMPRESSION; then
        ART_COMPRESSION_ENABLED=1
-       #FTM Daemon compresses the caldata and writes the lzma file in ART Partition
-       dd if=$READ_IF of=${apdk}/virtual_art.bin.lzma
-       lzma -fdv --single-stream ${apdk}/virtual_art.bin.lzma || {
-           # Create dummy virtual_art.bin file of size 2MB
-           dd if=/dev/zero of=${apdk}/virtual_art.bin bs=1024 count=2048
-       }
+       ART_SLOT_OFFSET_KB=$(conf_get_value /tmp/art.conf ART_SLOT_OFFSET_KB)
+       [ -n "$ART_SLOT_OFFSET_KB" ] || ART_SLOT_OFFSET_KB=0
+       ART_PARTITION_SIZE_KB=$(conf_get_value /tmp/art.conf ART_PARTITION_SIZE_KB)
+       [ -n "$ART_PARTITION_SIZE_KB" ] || ART_PARTITION_SIZE_KB=512
+
+       if [ "$ART_SLOT_OFFSET_KB" -gt 0 ]; then
+           WLAN_CALDATA_PARTITION_SIZE=$((ART_PARTITION_SIZE_KB - ART_SLOT_OFFSET_KB))
+           # Design note:
+           # ART on 11bn RDPs is a mixed-format image. The first ART_SLOT_OFFSET_KB KB hold
+           # Ethernet MAC address region and must remain raw so the
+           # booted system can read them directly from flash without LZMA decompression.
+           # Only the WLAN calibration area after that offset is stored in compressed form.
+           #
+           # We therefore split the image into:
+           #   1. virtual_art_ethphy.bin              -> raw prefix from flash
+           #   2. virtual_art_wlan_caldata.bin.lzma  -> compressed WLAN calibration suffix
+           #
+           # After decompressing the WLAN part, we manually concatenate both sections back
+           # into virtual_art.bin so every downstream caldata consumer still sees a single
+           # logical ART replica in /tmp while preserving the raw-on-flash layout contract.
+           dd if=$READ_IF of=${apdk}/virtual_art_ethphy.bin bs=1024 count=$ART_SLOT_OFFSET_KB
+           dd if=$READ_IF of=${apdk}/virtual_art_wlan_caldata.bin.lzma bs=1024 skip=$ART_SLOT_OFFSET_KB
+           lzma -fdv --single-stream ${apdk}/virtual_art_wlan_caldata.bin.lzma || {
+               dd if=/dev/zero of=${apdk}/virtual_art_wlan_caldata.bin bs=1024 count=$WLAN_CALDATA_PARTITION_SIZE
+           }
+           cat ${apdk}/virtual_art_ethphy.bin ${apdk}/virtual_art_wlan_caldata.bin > ${apdk}/virtual_art.bin
+       else
+           #FTM Daemon compresses the caldata and writes the lzma file in ART Partition
+           dd if=$READ_IF of=${apdk}/virtual_art.bin.lzma
+           lzma -fdv --single-stream ${apdk}/virtual_art.bin.lzma || {
+               dd if=/dev/zero of=${apdk}/virtual_art.bin bs=1024 count=$ART_PARTITION_SIZE_KB
+           }
+       fi
        READ_IF=${apdk}/virtual_art.bin
     fi
 
