@@ -19,7 +19,7 @@ EXTRA_CFLAGS += " \
 
 do_configure() {
 	rm -rf ${S}
-	cp -a ${TOPDIR}/../src/ipq/qca-wifi/telemetry_agent ${S}
+	cp -a ${TOPDIR}/../qca/src/qca-wifi/telemetry_agent ${S}
 }
 
 do_compile() {
