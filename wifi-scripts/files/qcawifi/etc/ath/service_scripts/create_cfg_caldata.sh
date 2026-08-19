@@ -876,10 +876,16 @@ create_cfg_caldata_mr()
 				cp -f "$apdk"/"$DIR_LIB"/caldata_"$FILE_SUFFIX".bin /lib/firmware/"$DIR_LIB"/
 			else
 				cmd=$(dd if=$READ_IF of="$apdk"/"$DIR_LIB"/caldata_"$FILE_SUFFIX".b"$BOARD_ID" bs=1 count="$BDF_SIZE" skip="$OFFSET")
-				cp -f "$apdk"/"$DIR_LIB"/caldata_"$FILE_SUFFIX".b"$BOARD_ID" /lib/firmware/"$DIR_LIB"/
+				[ "$brd" != "echo-qmp5-v1" ] && cp -f "$apdk"/"$DIR_LIB"/caldata_"$FILE_SUFFIX".b"$BOARD_ID" /lib/firmware/"$DIR_LIB"/
 			fi
 		fi
 
-		[ -f $ftm_conf_path/$2/caldata.bin ] || touch $ftm_conf_path/$2/caldata.bin
+		case "$brd" in
+		echo-qmp5-v1*)
+			;;
+		*)
+			[ -f $ftm_conf_path/$2/caldata.bin ] || touch $ftm_conf_path/$2/caldata.bin
+			;;
+		esac
 	done
 }

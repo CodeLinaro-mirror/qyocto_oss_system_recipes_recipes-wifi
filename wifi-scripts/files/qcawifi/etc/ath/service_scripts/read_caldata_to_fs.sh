@@ -83,6 +83,19 @@ is_ftm_conf_supported() {
 		ensure_art_ubi_ready >/dev/null 2>&1 || \
 			echo "ART UBI: Failed to prepare UBI backend for $board" > /dev/console
 	;;
+	#Amboseli
+	echo-qmp5-v1*)
+		ln -s $ftm_conf_path/ftm.conf /tmp/ftm.conf
+		cat <<-EOF > /tmp/art.conf
+		ART_COMPRESSION=1
+		ART_SLOT_OFFSET_KB=10
+		ART_PARTITION_SIZE_KB=2250
+		ART_UBIFS=1
+		ART_UBI_BEB_LIMIT=5
+		EOF
+		ensure_art_ubi_ready >/dev/null 2>&1 || \
+			echo "ART UBI: Failed to prepare UBI backend for $board" > /dev/console
+	;;
 
 	*)
 		echo "ftm.conf file is not supported for $board " > /dev/console
@@ -502,6 +515,11 @@ do_load_ipq4019_board_bin()
             ;;
            rdp488*|rdp489*|rdp506*)
                     ls /lib/firmware/qcn9625/caldata*.b* >/dev/null 2>&1 && return
+                    mkdir -p ${apdk}/qcn9625
+
+                    create_cfg_caldata_mr "${mtdblock}" "IPQ9650"
+           ;;
+           echo-qmp5-v1*)
                     mkdir -p ${apdk}/qcn9625
 
                     create_cfg_caldata_mr "${mtdblock}" "IPQ9650"
