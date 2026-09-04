@@ -21,6 +21,38 @@
 # /tmp/sysinfo/board_name.
 [ -e /lib/ipq.sh ] && . /lib/ipq.sh
 
+if ! command -v find_mtd_index >/dev/null 2>&1; then
+find_mtd_index()
+{
+	local part="$1"
+	local name
+	local idx
+
+	[ -n "$part" ] || return 1
+
+	for name in /sys/class/mtd/mtd*/name; do
+		[ -f "$name" ] || continue
+		if [ "$(cat "$name" 2>/dev/null)" = "$part" ]; then
+			idx=$(basename "$(dirname "$name")" | sed 's/mtd//')
+			echo "$idx"
+			return 0
+		fi
+	done
+	return 1
+}
+fi
+
+if ! command -v find_mtd_part >/dev/null 2>&1; then
+find_mtd_part()
+{
+	local part="$1"
+	local idx
+
+	idx=$(find_mtd_index "$part") || return 1
+	echo "/dev/mtdblock${idx}"
+}
+fi
+
 get_rdkb_board_name()
 {
 	if command -v ipq_board_name >/dev/null 2>&1; then
@@ -586,7 +618,7 @@ ensure_art_ubi_ready()
 
 	vol_dev=$(get_art_volume_device)
 	if [ -z "$vol_dev" ]; then
-		echo "ART UBI: Failed to resolve ART volume '${vol_name}' after creation" > /dev/console
+		echo "ART UBI: Failed to resolve ART volume 'art' after creation" > /dev/console
 		restore_raw_art_backup "$backup_file" "$raw_art" || \
 			echo "ART UBI: Failed to roll back raw ART after volume resolution failure" > /dev/console
 		rm -f "$backup_file"
@@ -851,6 +883,17 @@ create_cfg_caldata_mr()
 		IS_PCI=$(echo $ROW_VAL | awk -F ',' '{print $6}')
 		DIR_LIB=$(echo $ROW_VAL | awk -F ',' '{print $7}')
 		FILE_SUFFIX=$((IS_PCI + 1))
+
+		# Resolve DIR_LIB to the latest-present versioned directory (e.g. qcn9625_v2)
+		# when /tmp/art.conf tags one for this chip family; only accept the tagged
+		# value if it is actually a version of the same chip (prefix-matches DIR_LIB).
+		CHIP_VERSION=$(conf_get_value /tmp/art.conf "ART_CHIP_VERSION_${DIR_LIB}")
+		case "$CHIP_VERSION" in
+			"${DIR_LIB}"*)
+				DIR_LIB="$CHIP_VERSION"
+				;;
+		esac
+		mkdir -p "$apdk"/"$DIR_LIB"
 
 		echo -e $brd "\t" $BOARD_ID "\t"  $SLOT_ID "\t" $OFFSET "\t" $SIZE "\t" $IS_PCI "\t" $DIR_LIB
 

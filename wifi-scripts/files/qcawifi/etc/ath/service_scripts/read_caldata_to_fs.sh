@@ -66,8 +66,7 @@ is_ftm_conf_supported() {
 		ART_UBIFS=1
 		ART_UBI_BEB_LIMIT=4
 		EOF
-		ensure_art_ubi_ready >/dev/null 2>&1 || \
-			echo "ART UBI: Failed to prepare UBI backend for $board" > /dev/console
+		ensure_art_ubi_ready >/dev/null 2>&1 || true
 	;;
 	# IPQ96xx
 	rdp488*|rdp489*|rdp506*|rdp507*|rdp490*|rdp491*)
@@ -80,8 +79,7 @@ is_ftm_conf_supported() {
 		ART_UBIFS=1
 		ART_UBI_BEB_LIMIT=5
 		EOF
-		ensure_art_ubi_ready >/dev/null 2>&1 || \
-			echo "ART UBI: Failed to prepare UBI backend for $board" > /dev/console
+		ensure_art_ubi_ready >/dev/null 2>&1 || true
 	;;
 	#Amboseli
 	echo-qmp5-v1*)
@@ -91,10 +89,9 @@ is_ftm_conf_supported() {
 		ART_SLOT_OFFSET_KB=10
 		ART_PARTITION_SIZE_KB=2250
 		ART_UBIFS=1
-		ART_UBI_BEB_LIMIT=5
+		ART_UBI_BEB_LIMIT=4
 		EOF
-		ensure_art_ubi_ready >/dev/null 2>&1 || \
-			echo "ART UBI: Failed to prepare UBI backend for $board" > /dev/console
+		ensure_art_ubi_ready >/dev/null 2>&1 || true
 	;;
 
 	*)
@@ -102,6 +99,19 @@ is_ftm_conf_supported() {
 		rm -rf $ftm_conf_path/ftm.conf
 		;;
 	esac
+
+	# Record which directory (base or _v2) is the latest-present version of each
+	# chip family, so caldata retrieval/symlinking always targets the correct
+	# directory when both base and _v2 variants co-exist on the same device.
+	if [ -f /tmp/art.conf ]; then
+		for chip in qcn9625 qcn9589; do
+			if [ -d /lib/firmware/$chip ] || [ -d /lib/firmware/${chip}_v2 ]; then
+				local chip_version="$chip"
+				[ -d /lib/firmware/${chip}_v2 ] && chip_version="${chip}_v2"
+				echo "ART_CHIP_VERSION_${chip}=${chip_version}" >> /tmp/art.conf
+			fi
+		done
+	fi
 }
 
 is_ftm_conf_supported
